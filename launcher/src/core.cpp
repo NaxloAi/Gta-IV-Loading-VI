@@ -509,18 +509,22 @@ Result uninstall(const fs::path& root) {
     const fs::path asi = root / fs::path(kModAsi);
     const fs::path manifest = root / fs::path(kManifestFile);
     int removed = 0;
-    std::ifstream f(manifest);
-    std::string line;
-    while (std::getline(f, line)) {
-        line = trim(line);
-        if (line.empty()) continue;
-        // Only files this mod owns, inside our data folder.  Shared
-        // prerequisites are never removed: other mods may depend on them.
-        if (prerequisite(line) || !allowedEntry(line) ||
-            line.compare(0, std::string(kDataDir).size(), kDataDir) != 0) continue;
-        fs::path target = root / fs::path(line);
-        if (!safePath(root, target) || symlinkAt(target)) continue;
-        if (fs::remove(target, ec)) ++removed;
+    // The stream must be closed before removing the manifest itself: Windows
+    // refuses to delete a file that is still open (Linux allows it).
+    {
+        std::ifstream f(manifest);
+        std::string line;
+        while (std::getline(f, line)) {
+            line = trim(line);
+            if (line.empty()) continue;
+            // Only files this mod owns, inside our data folder.  Shared
+            // prerequisites are never removed: other mods may depend on them.
+            if (prerequisite(line) || !allowedEntry(line) ||
+                line.compare(0, std::string(kDataDir).size(), kDataDir) != 0) continue;
+            fs::path target = root / fs::path(line);
+            if (!safePath(root, target) || symlinkAt(target)) continue;
+            if (fs::remove(target, ec)) ++removed;
+        }
     }
     if (fs::remove(asi, ec)) ++removed;
     fs::remove(root / fs::path(kVersionFile), ec);
