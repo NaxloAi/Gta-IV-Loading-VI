@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 jobs:
   release:
@@ -27,7 +28,31 @@ jobs:
 
       - name: Build plugin, payload and launcher
         shell: pwsh
-        run: ./scripts/Build-Release.ps1
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP 'build-log.txt'
+          try {
+            ./scripts/Build-Release.ps1 *>&1 | Tee-Object -FilePath $log
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if (-not (Test-Path dist/GtaIVLoadingVI-Launcher.exe)) { throw 'launcher EXE was not produced' }
+          } catch {
+            $_ | Out-File -FilePath $log -Append
+            Write-Host "build failed, log kept at $log"
+            exit 1
+          }
+
+      - name: Share build log when the build fails
+        if: failure()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP 'build-log.txt'
+          if (-not (Test-Path $log)) { exit 0 }
+          $body = Get-Content $log -Raw
+          if ($body.Length -gt 60000) { $body = $body.Substring($body.Length - 60000) }
+          $trimmed = Join-Path $env:RUNNER_TEMP 'build-log-trimmed.txt'
+          [IO.File]::WriteAllText($trimmed, $body)
+          try { gh issue create --title "CI build log - run $env:GITHUB_RUN_ID" --body-file $trimmed } catch { Write-Host $_ }
 
       - name: Verify the embedded offline payload
         shell: pwsh
