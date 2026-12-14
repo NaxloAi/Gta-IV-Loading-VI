@@ -16,6 +16,7 @@
 #include <shellapi.h>
 #include <tlhelp32.h>
 
+#include <algorithm>
 #include <filesystem>
 #include <memory>
 #include <string>
@@ -91,6 +92,9 @@ HWND g_folder = nullptr, g_browse = nullptr, g_offline = nullptr,
      g_online = nullptr, g_remove = nullptr, g_status = nullptr,
      g_lang = nullptr, g_log = nullptr, g_title = nullptr, g_hint = nullptr;
 HFONT g_font = nullptr;
+HFONT g_titleFont = nullptr;
+HBRUSH g_panelBrush = nullptr, g_editBrush = nullptr;
+HBITMAP g_hero = nullptr;
 std::vector<uint8_t> g_payload;
 std::string g_bundledVersion = LAUNCHER_VERSION;
 
@@ -276,27 +280,25 @@ void browseFolder() {
 }
 
 void layout(int width, int height) {
-    const int pad = 14;
-    MoveWindow(g_title, pad, 10, width - 2 * pad, 24, TRUE);
-    MoveWindow(g_hint, pad, 38, width - 2 * pad, 48, TRUE);
-    MoveWindow(g_folder, pad, 96, width - 2 * pad - 118, 26, TRUE);
-    MoveWindow(g_browse, width - pad - 108, 96, 108, 26, TRUE);
-
-    const int gap = 8;
-    const int count = 5;
-    const int buttonWidth = (width - 2 * pad - gap * (count - 1)) / count;
-    HWND buttons[count] = {g_offline, g_online, g_remove, g_status, g_lang};
-    for (int i = 0; i < count; ++i)
-        MoveWindow(buttons[i], pad + i * (buttonWidth + gap), 136, buttonWidth, 34, TRUE);
-
-    MoveWindow(g_log, pad, 186, width - 2 * pad, height - 186 - pad, TRUE);
+    const int x = 322, pad = 24, w = std::max(200, width - x - pad);
+    MoveWindow(g_title, x, 28, w, 38, TRUE);
+    MoveWindow(g_hint, x, 76, w, 65, TRUE);
+    MoveWindow(g_folder, x, 153, w - 112, 32, TRUE);
+    MoveWindow(g_browse, x + w - 104, 153, 104, 32, TRUE);
+    const int half = (w - 10) / 2;
+    MoveWindow(g_offline, x, 202, half, 43, TRUE);
+    MoveWindow(g_online, x + half + 10, 202, half, 43, TRUE);
+    MoveWindow(g_remove, x, 255, half, 36, TRUE);
+    MoveWindow(g_status, x + half + 10, 255, half, 36, TRUE);
+    MoveWindow(g_lang, x + w - 110, 300, 110, 30, TRUE);
+    MoveWindow(g_log, x, 342, w, std::max(60, height - 360), TRUE);
 }
 
 LRESULT CALLBACK windowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) {
     switch (message) {
     case WM_CREATE: {
         const DWORD editStyle = WS_CHILD | WS_VISIBLE | WS_BORDER | ES_AUTOHSCROLL;
-        const DWORD buttonStyle = WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON;
+        const DWORD buttonStyle = WS_CHILD | WS_VISIBLE | BS_OWNERDRAW;
         const DWORD staticStyle = WS_CHILD | WS_VISIBLE | SS_LEFT;
         const DWORD logStyle = WS_CHILD | WS_VISIBLE | WS_BORDER | WS_VSCROLL |
                               ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL;
@@ -321,12 +323,19 @@ LRESULT CALLBACK windowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lpara
         g_log = CreateWindowExW(WS_EX_CLIENTEDGE, L"EDIT", L"", logStyle, 0, 0, 0, 0,
                                 hwnd, (HMENU)IDC_LOG, g_instance, nullptr);
 
+        g_panelBrush = CreateSolidBrush(RGB(20, 19, 30));
+        g_editBrush = CreateSolidBrush(RGB(31, 30, 45));
+        g_hero = LoadBitmapW(g_instance, MAKEINTRESOURCEW(IDB_HERO));
+        g_titleFont = CreateFontW(25, 0, 0, 0, FW_BOLD, 0, 0, 0, DEFAULT_CHARSET,
+                                  OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
+                                  DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
         g_font = CreateFontW(17, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET,
                              OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
                              DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
         for (HWND control : {g_title, g_hint, g_folder, g_browse, g_offline, g_online,
                              g_remove, g_status, g_lang, g_log})
             SendMessageW(control, WM_SETFONT, reinterpret_cast<WPARAM>(g_font), TRUE);
+        SendMessageW(g_title, WM_SETFONT, reinterpret_cast<WPARAM>(g_titleFont), TRUE);
         SendMessageW(g_log, EM_LIMITTEXT, 0x10000, 0);
 
         applyLang();
@@ -335,6 +344,49 @@ LRESULT CALLBACK windowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lpara
         logW(g_fa ? L"گیت هاب: NaxloAi/Gta-IV-Loading-VI"
                   : L"GitHub: NaxloAi/Gta-IV-Loading-VI");
         return 0;
+    }
+    case WM_GETMINMAXINFO: {
+        auto* info = reinterpret_cast<MINMAXINFO*>(lparam);
+        info->ptMinTrackSize.x = 760; info->ptMinTrackSize.y = 540;
+        return 0;
+    }
+    case WM_ERASEBKGND: {
+        HDC dc = reinterpret_cast<HDC>(wparam); RECT r; GetClientRect(hwnd, &r);
+        FillRect(dc, &r, g_panelBrush);
+        if (g_hero) {
+            HDC mem = CreateCompatibleDC(dc); HGDIOBJ old = SelectObject(mem, g_hero);
+            SetStretchBltMode(dc, HALFTONE);
+            StretchBlt(dc, 0, 0, 298, r.bottom, mem, 0, 0, 480, 480, SRCCOPY);
+            SelectObject(mem, old); DeleteDC(mem);
+        }
+        HBRUSH accent = CreateSolidBrush(RGB(201, 98, 153));
+        RECT line = {298, 0, 301, r.bottom}; FillRect(dc, &line, accent); DeleteObject(accent);
+        return 1;
+    }
+    case WM_CTLCOLORSTATIC:
+    case WM_CTLCOLOREDIT: {
+        HDC dc = reinterpret_cast<HDC>(wparam);
+        SetTextColor(dc, RGB(235, 229, 239));
+        SetBkColor(dc, message == WM_CTLCOLOREDIT || reinterpret_cast<HWND>(lparam) == g_log
+                       ? RGB(31, 30, 45) : RGB(20, 19, 30));
+        return reinterpret_cast<LRESULT>(message == WM_CTLCOLOREDIT || reinterpret_cast<HWND>(lparam) == g_log
+                                          ? g_editBrush : g_panelBrush);
+    }
+    case WM_DRAWITEM: {
+        auto* item = reinterpret_cast<DRAWITEMSTRUCT*>(lparam);
+        if (item->CtlType != ODT_BUTTON) break;
+        bool primary = item->CtlID == IDC_OFFLINE || item->CtlID == IDC_ONLINE;
+        COLORREF color = primary ? RGB(137, 64, 120) : RGB(49, 46, 65);
+        if (item->itemState & ODS_SELECTED) color = RGB(91, 58, 101);
+        if (item->itemState & ODS_DISABLED) color = RGB(52, 49, 57);
+        HBRUSH brush = CreateSolidBrush(color); FillRect(item->hDC, &item->rcItem, brush); DeleteObject(brush);
+        wchar_t label[256]; GetWindowTextW(item->hwndItem, label, 256);
+        SetBkMode(item->hDC, TRANSPARENT); SetTextColor(item->hDC, RGB(248, 241, 248));
+        HGDIOBJ old = SelectObject(item->hDC, g_font);
+        DrawTextW(item->hDC, label, -1, &item->rcItem, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+        SelectObject(item->hDC, old);
+        if (item->itemState & ODS_FOCUS) DrawFocusRect(item->hDC, &item->rcItem);
+        return TRUE;
     }
     case WM_SIZE:
         layout(LOWORD(lparam), HIWORD(lparam));
@@ -363,6 +415,10 @@ LRESULT CALLBACK windowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lpara
     }
     case WM_DESTROY:
         if (g_font) DeleteObject(g_font);
+        if (g_titleFont) DeleteObject(g_titleFont);
+        if (g_hero) DeleteObject(g_hero);
+        if (g_panelBrush) DeleteObject(g_panelBrush);
+        if (g_editBrush) DeleteObject(g_editBrush);
         PostQuitMessage(0);
         return 0;
     }
@@ -468,7 +524,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
 
     g_window = CreateWindowExW(0, wc.lpszClassName, tr(S_APP),
                                WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
-                               CW_USEDEFAULT, CW_USEDEFAULT, 780, 500,
+                               CW_USEDEFAULT, CW_USEDEFAULT, 900, 600,
                                nullptr, nullptr, instance, nullptr);
     if (!g_window) { CoUninitialize(); return 1; }
     ShowWindow(g_window, SW_SHOWNORMAL);

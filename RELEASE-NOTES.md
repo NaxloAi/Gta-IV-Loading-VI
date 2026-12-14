@@ -1,3 +1,12 @@
+# 0.3.0 — dark neon artwork and redesigned launcher
+
+- Four background illustrations generated in dark neon and composited with the supplied characters.
+- Redesigned C++ launcher with artwork and a dark, colour-accented interface.
+- Removed the additional title and progress bar from the loading overlay.
+- The plugin uses an overlay and simulated motion, not native texture replacement; in-game
+  timing and compatibility have not been tested on an actual VODKA installation.
+- Prerequisites are bundled and installed only when missing; shared files survive uninstall.
+
 # 0.2.0 - automatic prerequisites
 
 - The launcher now installs **all prerequisites itself**: `mods/ViceHook.dll` and

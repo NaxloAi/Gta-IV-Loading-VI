@@ -1,8 +1,8 @@
 // GTA IV Loading VI - a ViceHook .asi plugin for the VODKA port of GTA VI.
 //
-// It keeps the stock loading-screen motion (a slow parallax drift) and the
+// It approximates loading-screen motion (a slow drift) and uses the
 // original character models, but paints the whole card in GTA IV's dark look:
-// solid black behind a cut-out of the official artwork.  Every PNG/JPG in
+// dark illustrated backgrounds behind the supplied artwork.  Every PNG/JPG in
 // GtaIVLoadingVIData/artwork is one card; later batches need no rebuild.
 #define NOMINMAX
 #include <windows.h>
@@ -149,16 +149,7 @@ void drawFrame(ULONGLONG now) {
         drawImage(tex, x, y, w, h, opacity);
     }
 
-    if (g_cfg.showTitle) {
-        drawText("GTA IV", 0.045f, 0.875f, 0.030f, g_cfg.accent, 0);
-        drawText("L O A D I N G", 0.045f, 0.918f, 0.016f, 0x4A5A6AFFu, 0);
-    }
-    if (g_cfg.showProgress && g_active) {
-        const float elapsed = float(now - g_sessionStart) / 1000.0f;
-        const float pulse = std::fmod(elapsed, hold) / hold;
-        drawRect(0.045f, 0.958f, 0.91f, 0.0025f, 0x1B2530FFu);
-        drawRect(0.045f, 0.958f, 0.91f * pulse, 0.0025f, g_cfg.accent);
-    }
+
 }
 
 void onKey(DWORD key, WORD, BYTE, BOOL, BOOL, BOOL wasDownBefore, BOOL isUpNow) {

@@ -3,8 +3,10 @@
 [فارسی](README.fa.md) · [Releases](https://github.com/NaxloAi/Gta-IV-Loading-VI/releases)
 
 A **GTA IV-themed loading screen** for GTA VI on the **VODKA** port through **ViceHook**.
-It keeps the stock slow artwork drift and the original character models, but replaces the
-bright pastel scenery with a solid black, dark GTA IV-style card.
+The four supplied character images are composited over newly generated dark neon
+backgrounds. No extra title or progress bar is drawn by the mod. The current plugin is
+an overlay that approximates slow motion; it does not replace native game textures or
+preserve the game's native animation. In-game behaviour still needs VODKA testing.
 
 | First test batch | | | |
 | --- | --- | --- | --- |
@@ -75,13 +77,10 @@ committed to git. The launcher itself needs no runtime at all (no WebView2, no .
 
 ## What the plugin does
 
-- Detects loading with `GET_IS_LOADING_SCREEN_ACTIVE` (fallback: screen not faded in).
-- Draws an opaque black backdrop over the stock artwork each frame.
-- Draws the dark card with the **same slow drift** (horizontal parallax, slight zoom, tiny
-  shake), fade-in and crossfade. The character pixels come straight from the original art.
-- Optional GTA IV title and a thin progress line; **F9** toggles the theme in game.
-- Optional `music.mp3` playback through Windows MCI, started and stopped with the loading
-  screen. The final track will be supplied later via Google Drive.
+- Detects loading and draws the four supplied images as a full-screen ViceHook overlay.
+- Adds no title or progress indicator. Motion is simulated by the overlay, not the game's
+  original animation. Compatibility and loading-screen timing remain unverified in game.
+- F9 toggles the overlay. No music is bundled; optional playback is available later.
 
 ## Adding artwork in batches of 10
 
@@ -92,6 +91,7 @@ the dark cards from new source artwork with GrabCut:
 ```bash
 python -m pip install Pillow numpy opencv-python-headless
 python tools/make_dark_artwork.py --preview
+python tools/compose_loading.py
 ```
 
 ## Build and release
