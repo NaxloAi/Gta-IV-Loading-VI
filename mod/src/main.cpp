@@ -53,7 +53,8 @@ void init() {
     CreateDirectoryW(g_dataDir.c_str(), nullptr);
     CreateDirectoryW((g_dataDir + L"artwork").c_str(), nullptr);
     g_cfg = loadConfig(g_dataDir + L"GtaIVLoadingVI.ini");
-    g_files = scanArtwork(g_dataDir + L"artwork\\");
+    // Only the four shipped artwork files are used during this initial test.
+    g_files = {L"loading_01.png", L"loading_02.png", L"loading_03.png", L"loading_04.png"};
     g_textures.assign(g_files.size(), -2);
     g_ready = true;
 
@@ -65,9 +66,10 @@ void init() {
 }
 
 bool loadingNow() {
-    if (nativeExists(loading::GET_IS_LOADING_SCREEN_ACTIVE) &&
-        loading::isLoadingScreenActive()) {
-        return true;
+    if (nativeExists(loading::GET_IS_LOADING_SCREEN_ACTIVE)) {
+        // A negative result is authoritative. Do not confuse normal game
+        // fades with loading once this native is available.
+        return loading::isLoadingScreenActive() != FALSE;
     }
     // Older game builds may not expose the loading-screen native.  A screen
     // that is not faded in is the best available fallback.
@@ -104,7 +106,6 @@ int texture(int index) {
 }
 
 void drawFrame(ULONGLONG now) {
-    const float fade = std::max(0.05f, float(g_cfg.fadeMilli) / 1000.0f);
     const float hold = std::max(2.0f, float(g_cfg.holdMilli) / 1000.0f);
     float opacity = 1.0f;
 
@@ -115,7 +116,7 @@ void drawFrame(ULONGLONG now) {
             g_sessionStart = now;
             t = 0.0f;
         }
-        opacity = std::min(1.0f, t / fade);
+        opacity = 1.0f; // do not expose stock artwork between cards
     } else {
         float t = float(now - g_closeStart) / 1000.0f;
         opacity = std::max(0.0f, 1.0f - t / 0.18f);

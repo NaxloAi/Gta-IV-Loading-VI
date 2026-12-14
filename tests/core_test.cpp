@@ -45,16 +45,16 @@ int main(int argc, char** argv) {
 
     const auto verified = core::verify(bytes);
     CHECK(verified.ok, "payload verifies (" + verified.message + ")");
-    CHECK(verified.version == "0.3.0", "payload version is 0.3.0");
+    CHECK(verified.version == "0.4.0", "payload version is 0.4.0");
 
     const auto sum = readFile(fs::path(payloadPath).string() + ".sha256");
     const std::string sumText(sum.begin(), sum.end());
     CHECK(core::checksumMatches(bytes, sumText), "SHA-256 sidecar matches the payload");
     CHECK(!core::checksumMatches(bytes, "deadbeef"), "wrong checksum is rejected");
 
-    const std::string json = R"({"tag_name":"v0.3.0","assets":[)"
-        R"({"name":"GtaIVLoadingVI-Payload.zip.sha256","browser_download_url":"https://github.com/NaxloAi/Gta-IV-Loading-VI/releases/download/v0.3.0/GtaIVLoadingVI-Payload.zip.sha256"},)"
-        R"({"name":"GtaIVLoadingVI-Payload.zip","browser_download_url":"https://github.com/NaxloAi/Gta-IV-Loading-VI/releases/download/v0.3.0/GtaIVLoadingVI-Payload.zip"}]})";
+    const std::string json = R"({"tag_name":"v0.4.0","assets":[)"
+        R"({"name":"GtaIVLoadingVI-Payload.zip.sha256","browser_download_url":"https://github.com/NaxloAi/Gta-IV-Loading-VI/releases/download/v0.4.0/GtaIVLoadingVI-Payload.zip.sha256"},)"
+        R"({"name":"GtaIVLoadingVI-Payload.zip","browser_download_url":"https://github.com/NaxloAi/Gta-IV-Loading-VI/releases/download/v0.4.0/GtaIVLoadingVI-Payload.zip"}]})";
     CHECK(core::findAssetUrl(json, core::kPayloadAsset).find(
               "https://github.com/NaxloAi/Gta-IV-Loading-VI/releases/download/") == 0,
           "finds payload URL in GitHub release JSON");
@@ -82,11 +82,11 @@ int main(int argc, char** argv) {
     CHECK(!core::isVodkaFolder(fs::temp_directory_path() / "no-such-folder", err),
           "rejects a folder without vodka.exe");
 
-    const auto s0 = core::state(root, "0.3.0");
+    const auto s0 = core::state(root, "0.4.0");
     CHECK(s0.ok && s0.message.find("Not installed") != std::string::npos,
           "reports not installed before install");
 
-    const auto installed = core::install(root, bytes, "0.3.0");
+    const auto installed = core::install(root, bytes, "0.4.0");
     CHECK(installed.ok, "offline install (" + installed.message + ")");
     CHECK(installed.prerequisitesInstalled == 2 && installed.prerequisitesKept == 0,
           "both missing prerequisites were installed");
@@ -103,7 +103,7 @@ int main(int argc, char** argv) {
     CHECK(fs::is_regular_file(art / "loading_01.png") &&
               fs::is_regular_file(art / "loading_04.png"),
           "all four dark cards are installed");
-    CHECK(readText(root / core::fs::path(core::kVersionFile)) == "0.3.0",
+    CHECK(readText(root / core::fs::path(core::kVersionFile)) == "0.4.0",
           "install.version is written");
     CHECK(fs::is_regular_file(root / core::fs::path(core::kManifestFile)),
           "installed.manifest is written");
@@ -119,14 +119,14 @@ int main(int argc, char** argv) {
     // Existing prerequisites must be left byte-for-byte untouched on reinstall.
     writeFile(hook, "MY OWN VICEHOOK");
     writeFile(loader, "MY OWN LOADER");
-    const auto again = core::install(root, bytes, "0.3.0");
+    const auto again = core::install(root, bytes, "0.4.0");
     CHECK(again.ok, "reinstall over an existing install works");
     CHECK(again.prerequisitesInstalled == 0 && again.prerequisitesKept == 2,
           "both existing prerequisites were kept, none reinstalled");
     CHECK(readText(hook) == "MY OWN VICEHOOK" && readText(loader) == "MY OWN LOADER",
           "existing prerequisites were not overwritten");
 
-    const auto s1 = core::state(root, "0.3.0");
+    const auto s1 = core::state(root, "0.4.0");
     CHECK(s1.ok && s1.message.find("Installed") != std::string::npos,
           "reports installed version");
 

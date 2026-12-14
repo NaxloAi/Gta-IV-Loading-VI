@@ -12,3 +12,6 @@
 *.tmp
 __pycache__/
 .venv/
+/tauri-launcher/node_modules/
+/tauri-launcher/src-tauri/target/
+/tauri-launcher/src-tauri/gen/

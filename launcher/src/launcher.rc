@@ -7,8 +7,8 @@ IDB_HERO BITMAP "launcher\\src\\hero.bmp"
 // launcher/build.cmd with an absolute path to dist/GtaIVLoadingVI-Payload.zip.
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 0,3,0,0
- PRODUCTVERSION 0,3,0,0
+ FILEVERSION 0,4,0,0
+ PRODUCTVERSION 0,4,0,0
  FILEFLAGSMASK 0x3fL
  FILEOS 0x40004L
  FILETYPE 0x1L
@@ -19,7 +19,7 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "NaxloAi"
             VALUE "FileDescription", "GTA IV Loading VI - VODKA mod launcher"
-            VALUE "FileVersion", "0.3.0"
+            VALUE "FileVersion", "0.4.0"
             VALUE "ProductName", "GTA IV Loading VI"
         END
     END

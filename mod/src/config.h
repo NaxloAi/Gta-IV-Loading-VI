@@ -21,7 +21,7 @@ struct Config {
 
     bool  enableMusic   = true;
     int   volume        = 65;     // 0..100
-    bool  fadeFallback  = true;   // also show on a faded-out screen
+    bool  fadeFallback  = false;   // also show on a faded-out screen
     std::wstring musicFile = L"music.mp3";
 };
 
