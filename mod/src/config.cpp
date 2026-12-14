@@ -39,7 +39,7 @@ Config loadConfig(const std::wstring& iniPath) {
     c.shakeMilli = milli(L"Animation", L"ShakeMilli", 2, ini);
     c.holdMilli  = milli(L"Animation", L"HoldMilli", 9000, ini);
     c.fadeMilli  = milli(L"Animation", L"FadeMilli", 900, ini);
-    c.fadeFallback = milli(L"Animation", L"FadeFallback", 1, ini) != 0;
+    c.fadeFallback = milli(L"Animation", L"FadeFallback", 0, ini) != 0;
 
     c.enableMusic = milli(L"Audio", L"Enable", 1, ini) != 0;
     c.volume      = milli(L"Audio", L"Volume", 65, ini);

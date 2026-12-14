@@ -29,6 +29,23 @@ jobs:
         shell: pwsh
         run: ./scripts/Build-Release.ps1
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build Rust Tauri setup
+        shell: pwsh
+        run: |
+          Set-Location tauri-launcher
+          npm install --no-audit --no-fund
+          if ($LASTEXITCODE) { throw "npm install failed" }
+          npm run build
+          if ($LASTEXITCODE) { throw "Tauri build failed" }
+          $setup = Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          if (-not $setup) { throw "Tauri NSIS installer was not found" }
+          Copy-Item $setup.FullName ../dist/GtaIVLoadingVI-Setup-0.4.0.exe
+          Set-Location ..
+
       - name: Verify the embedded offline payload
         shell: pwsh
         run: ./scripts/Test-Setup.ps1
@@ -42,7 +59,7 @@ jobs:
           $tag = $env:GITHUB_REF_NAME
           $version = (Get-Content VERSION -Raw).Trim()
           $files = @(
-            "dist/GtaIVLoadingVI-Launcher-$version.exe",
+            "dist/GtaIVLoadingVI-Setup-$version.exe",
             "dist/GtaIVLoadingVI-Payload.zip",
             "dist/GtaIVLoadingVI-Payload.zip.sha256"
           )
@@ -60,6 +77,6 @@ jobs:
         with:
           name: GtaIVLoadingVI-build
           path: |
-            dist/GtaIVLoadingVI-Launcher.exe
+            dist/GtaIVLoadingVI-Setup-0.4.0.exe
             dist/GtaIVLoadingVI-Payload.zip
             dist/GtaIVLoadingVI-Payload.zip.sha256
