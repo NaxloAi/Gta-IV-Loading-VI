@@ -22,6 +22,6 @@ cl /nologo /std:c++17 /O2 /EHsc /MT /utf-8 /W3 ^
    launcher\src\core.cpp launcher\src\win_net.cpp launcher\src\win_main.cpp ^
    /link /MACHINE:X64 /SUBSYSTEM:WINDOWS /ENTRY:wWinMainCRTStartup /OPT:REF ^
    build\launcher.res build\payload.res ^
-   user32.lib shell32.lib ole32.lib comctl32.lib winhttp.lib ^
+   user32.lib gdi32.lib shell32.lib ole32.lib comctl32.lib winhttp.lib ^
    /OUT:dist\GtaIVLoadingVI-Launcher.exe
 exit /b %errorlevel%
