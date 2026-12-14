@@ -1,0 +1,65 @@
+name: Build and publish GTA IV Loading VI
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Validate release version
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          $version = (Get-Content VERSION -Raw).Trim()
+          if ($env:GITHUB_REF_NAME -ne "v$version") { throw "Git tag must match VERSION ($version)" }
+
+      - name: Build plugin, payload and launcher
+        shell: pwsh
+        run: ./scripts/Build-Release.ps1
+
+      - name: Verify the embedded offline payload
+        shell: pwsh
+        run: ./scripts/Test-Setup.ps1
+
+      - name: Publish release and assets
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $version = (Get-Content VERSION -Raw).Trim()
+          $files = @(
+            "dist/GtaIVLoadingVI-Launcher-$version.exe",
+            "dist/GtaIVLoadingVI-Payload.zip",
+            "dist/GtaIVLoadingVI-Payload.zip.sha256"
+          )
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $files --clobber
+          } else {
+            gh release create $tag $files --verify-tag --title "GTA IV Loading VI $version" --generate-notes --latest
+          }
+          if ($LASTEXITCODE) { throw "GitHub release failed" }
+
+      - name: Keep build output as an artifact
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: GtaIVLoadingVI-build
+          path: |
+            dist/GtaIVLoadingVI-Launcher.exe
+            dist/GtaIVLoadingVI-Payload.zip
+            dist/GtaIVLoadingVI-Payload.zip.sha256

@@ -1,0 +1,14 @@
+/build/
+/dist/
+/artwork/preview/
+*.obj
+*.res
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.asi
+*.exe
+*.tmp
+__pycache__/
+.venv/
