@@ -35,6 +35,9 @@ cmd /c "mod\build.cmd"
 if ($LASTEXITCODE -ne 0) { throw 'plugin build failed' }
 Copy-Item (Join-Path $root 'build/GtaIVLoadingVI.asi') (Join-Path $root 'dist/GtaIVLoadingVI.asi') -Force
 
+Write-Host '== Fetching the bundled prerequisites (ViceHook + ASI loader) =='
+& (Join-Path $PSScriptRoot 'Get-Prerequisites.ps1')
+
 Write-Host '== Building the payload =='
 $music = Join-Path $root 'mod/data/music.mp3'
 if (Test-Path $music) {

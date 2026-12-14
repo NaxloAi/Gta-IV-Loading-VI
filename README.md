@@ -19,6 +19,10 @@ bright pastel scenery with a solid black, dark GTA IV-style card.
    - **Install offline** — installs the mod version embedded inside the EXE. No internet.
    - **Install online** — queries the GitHub releases API for the latest release, downloads
      `GtaIVLoadingVI-Payload.zip` plus its `.sha256`, verifies the checksum, then installs.
+   - Both modes **handle every prerequisite automatically**: if `mods/ViceHook.dll` or
+     `xinput1_4.dll` is missing it is installed from the package; if it already exists it is
+     **left completely untouched** (your version, other mods and settings survive). The log
+     reports how many were installed and how many were kept.
    - **Uninstall mod** — removes only files listed in `installed.manifest`. Your own extra
      artwork, music, saves, `ViceHook.dll` and `xinput1_4.dll` are preserved.
    - **Status** — shows the installed version and the bundled version.
@@ -40,19 +44,34 @@ GtaIVLoadingVI-Launcher.exe --remove  "D:\Games\VODKA"
 
 ```
 vodka.exe
-xinput1_4.dll                              <- your ASI loader, untouched
-mods/ViceHook.dll                          <- your ViceHook, untouched
+xinput1_4.dll                              <- ASI loader prerequisite (installed only if missing)
+mods/ViceHook.dll                          <- ViceHook prerequisite (installed only if missing)
 mods/GtaIVLoadingVI.asi                    <- ViceHook plugin
 mods/GtaIVLoadingVIData/GtaIVLoadingVI.ini <- theme / animation / music settings
 mods/GtaIVLoadingVIData/artwork/*.png      <- dark loading cards
 mods/GtaIVLoadingVIData/install.version
 mods/GtaIVLoadingVIData/installed.manifest <- exact list of installed files
+mods/GtaIVLoadingVIData/LICENSES.txt       <- ViceHook / Kerosene licences
 mods/GtaIVLoadingVIData/music.mp3          <- optional, supplied later
 ```
 
-The launcher does **not** ship `ViceHook.dll` or `xinput1_4.dll` (third-party binaries). If
-either is missing it still installs, but warns you — following the layout of
-[Manixpcshot/vice-city-trainer](https://github.com/Manixpcshot/vice-city-trainer).
+### Prerequisites (automatic, conditional)
+
+The payload **bundles** `ViceHook.dll` and `xinput1_4.dll` (both in the embedded offline copy and
+in the online package). On install:
+
+| State | What the launcher does |
+| --- | --- |
+| Missing | Copies it from the package (creating `mods/` if needed) |
+| Present | **Does nothing at all** — no overwrite, no backup, no change |
+| Uninstall | Prerequisites are **kept**, because other ViceHook mods share them |
+
+The two DLLs come from the pinned
+[Kerosene 0.11.0-alpha larp](https://github.com/ACDevkit/Kerosene/releases/download/v0.11.0-alpha/Kerosene-0.11.0-alpha-larp.zip)
+distribution (the same source as
+[Manixpcshot/vice-city-trainer](https://github.com/Manixpcshot/vice-city-trainer)), verified by
+SHA-256 `62445E21…523CEB257` in `scripts/Get-Prerequisites.ps1` at build time; they are not
+committed to git. The launcher itself needs no runtime at all (no WebView2, no .NET, no VC++ redist).
 
 ## What the plugin does
 

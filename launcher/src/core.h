@@ -19,6 +19,10 @@ extern const char* const kModAsi;
 extern const char* const kDataDir;
 extern const char* const kVersionFile;
 extern const char* const kManifestFile;
+// Shared prerequisites: installed only when missing, never overwritten or
+// removed, because every other ViceHook mod uses the same two files.
+extern const char* const kViceHookDll;
+extern const char* const kAsiLoader;
 
 constexpr size_t kMaxPayloadBytes = 64u * 1024u * 1024u;
 constexpr size_t kMaxFileBytes = 16u * 1024u * 1024u;
@@ -39,6 +43,8 @@ struct Result {
     std::string message;
     std::string version;
     std::vector<std::string> warnings;
+    int prerequisitesInstalled = 0;  // missing prerequisites we added
+    int prerequisitesKept = 0;       // existing ones we deliberately left alone
 };
 
 // ZIP with STORED entries only (build_payload.py writes exactly that).

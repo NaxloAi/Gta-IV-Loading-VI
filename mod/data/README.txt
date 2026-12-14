@@ -11,12 +11,13 @@ artwork/ are the first test batch.
 Layout inside your VODKA folder
 -------------------------------
   vodka.exe
-  xinput1_4.dll                    (your existing loader - never touched)
-  mods/ViceHook.dll                (your existing ViceHook - never touched)
+  xinput1_4.dll                    (ASI loader prerequisite - installed only if missing)
+  mods/ViceHook.dll                (ViceHook prerequisite - installed only if missing)
   mods/GtaIVLoadingVI.asi          (this mod)
   mods/GtaIVLoadingVIData/GtaIVLoadingVI.ini
   mods/GtaIVLoadingVIData/artwork/loading_01.png ... loading_04.png
-  mods/GtaIVLoadingVIData/music.mp3   (optional, supplied later)
+  mods/GtaIVLoadingVIData/LICENSES.txt  (ViceHook / Kerosene licences)
+  mods/GtaIVLoadingVIData/music.mp3     (optional, supplied later)
 
 Adding more artwork
 -------------------
@@ -38,3 +39,8 @@ Removing the mod
 ----------------
 Use the launcher's "Uninstall mod" button.  It removes only the files this mod
 installed and keeps your own extra artwork, music, saves, ViceHook and loaders.
+
+Prerequisites: the launcher bundles ViceHook.dll and xinput1_4.dll.  If either is
+missing it is installed automatically; if it is already there it is left exactly
+as it is.  Uninstall never removes these two shared files, because other
+ViceHook mods use the same hook and ASI loader.

@@ -19,6 +19,17 @@ release-by-tag workflow follow the conventions of
 [Manixpcshot/vice-city-trainer](https://github.com/Manixpcshot/vice-city-trainer). This project
 uses its own C++ implementation; no trainer source code is copied.
 
+## Bundled prerequisites (not committed to git)
+
+`scripts/Get-Prerequisites.ps1` downloads the pinned
+[Kerosene 0.11.0-alpha larp](https://github.com/ACDevkit/Kerosene/releases/download/v0.11.0-alpha/Kerosene-0.11.0-alpha-larp.zip)
+distribution at build time, verifies
+SHA-256 `62445E2197A55662655D963144290CD380A122E01D7E3689A072107523CEB257`, and puts
+`mods/ViceHook.dll` + `xinput1_4.dll` into the payload. This follows
+[Manixpcshot/vice-city-trainer](https://github.com/Manixpcshot/vice-city-trainer). The launcher
+installs them only when missing and never removes them on uninstall. The notices are shipped
+inside the payload as `mods/GtaIVLoadingVIData/LICENSES.txt`.
+
 ## Artwork
 
 The four source images in `artwork/source/` are GTA VI loading-screen artwork supplied by the

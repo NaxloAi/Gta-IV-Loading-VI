@@ -45,16 +45,16 @@ int main(int argc, char** argv) {
 
     const auto verified = core::verify(bytes);
     CHECK(verified.ok, "payload verifies (" + verified.message + ")");
-    CHECK(verified.version == "0.1.0", "payload version is 0.1.0");
+    CHECK(verified.version == "0.2.0", "payload version is 0.2.0");
 
     const auto sum = readFile(fs::path(payloadPath).string() + ".sha256");
     const std::string sumText(sum.begin(), sum.end());
     CHECK(core::checksumMatches(bytes, sumText), "SHA-256 sidecar matches the payload");
     CHECK(!core::checksumMatches(bytes, "deadbeef"), "wrong checksum is rejected");
 
-    const std::string json = R"({"tag_name":"v0.1.0","assets":[)"
-        R"({"name":"GtaIVLoadingVI-Payload.zip.sha256","browser_download_url":"https://github.com/NaxloAi/Gta-IV-Loading-VI/releases/download/v0.1.0/GtaIVLoadingVI-Payload.zip.sha256"},)"
-        R"({"name":"GtaIVLoadingVI-Payload.zip","browser_download_url":"https://github.com/NaxloAi/Gta-IV-Loading-VI/releases/download/v0.1.0/GtaIVLoadingVI-Payload.zip"}]})";
+    const std::string json = R"({"tag_name":"v0.2.0","assets":[)"
+        R"({"name":"GtaIVLoadingVI-Payload.zip.sha256","browser_download_url":"https://github.com/NaxloAi/Gta-IV-Loading-VI/releases/download/v0.2.0/GtaIVLoadingVI-Payload.zip.sha256"},)"
+        R"({"name":"GtaIVLoadingVI-Payload.zip","browser_download_url":"https://github.com/NaxloAi/Gta-IV-Loading-VI/releases/download/v0.2.0/GtaIVLoadingVI-Payload.zip"}]})";
     CHECK(core::findAssetUrl(json, core::kPayloadAsset).find(
               "https://github.com/NaxloAi/Gta-IV-Loading-VI/releases/download/") == 0,
           "finds payload URL in GitHub release JSON");
@@ -72,8 +72,7 @@ int main(int argc, char** argv) {
     fs::remove_all(root, ec);
     fs::create_directories(root / "mods");
     writeFile(root / "vodka.exe", "fake game");
-    writeFile(root / "mods" / "ViceHook.dll", "fake hook");
-    writeFile(root / "xinput1_4.dll", "fake loader");
+    // Deliberately NO ViceHook.dll / xinput1_4.dll: the installer must add them.
     const fs::path art = root / core::fs::path(core::kDataDir) / "artwork";
     fs::create_directories(art);
     writeFile(art / "my_own.png", "user art");
@@ -83,37 +82,61 @@ int main(int argc, char** argv) {
     CHECK(!core::isVodkaFolder(fs::temp_directory_path() / "no-such-folder", err),
           "rejects a folder without vodka.exe");
 
-    const auto s0 = core::state(root, "0.1.0");
+    const auto s0 = core::state(root, "0.2.0");
     CHECK(s0.ok && s0.message.find("Not installed") != std::string::npos,
           "reports not installed before install");
 
-    const auto installed = core::install(root, bytes, "0.1.0");
+    const auto installed = core::install(root, bytes, "0.2.0");
     CHECK(installed.ok, "offline install (" + installed.message + ")");
+    CHECK(installed.prerequisitesInstalled == 2 && installed.prerequisitesKept == 0,
+          "both missing prerequisites were installed");
+    const fs::path hook = root / core::fs::path(core::kViceHookDll);
+    const fs::path loader = root / core::fs::path(core::kAsiLoader);
+    CHECK(fs::is_regular_file(hook) && fs::is_regular_file(loader),
+          "ViceHook.dll and xinput1_4.dll appear in the VODKA folder");
+    const auto hookBytes = readFile(hook);
+    CHECK(hookBytes.size() >= 2 && hookBytes[0] == 'M' && hookBytes[1] == 'Z',
+          "installed ViceHook.dll is the bundled DLL");
     CHECK(fs::is_regular_file(root / core::fs::path(core::kModAsi)), "ASI lands in mods/");
     CHECK(fs::is_regular_file(root / core::fs::path(core::kDataDir) / "GtaIVLoadingVI.ini"),
           "INI lands in the data folder");
     CHECK(fs::is_regular_file(art / "loading_01.png") &&
               fs::is_regular_file(art / "loading_04.png"),
           "all four dark cards are installed");
-    CHECK(readText(root / core::fs::path(core::kVersionFile)) == "0.1.0",
+    CHECK(readText(root / core::fs::path(core::kVersionFile)) == "0.2.0",
           "install.version is written");
     CHECK(fs::is_regular_file(root / core::fs::path(core::kManifestFile)),
           "installed.manifest is written");
+    {
+        std::ifstream mf(root / core::fs::path(core::kManifestFile));
+        const std::string manifestText((std::istreambuf_iterator<char>(mf)),
+                                        std::istreambuf_iterator<char>());
+        CHECK(manifestText.find("ViceHook.dll") == std::string::npos &&
+                  manifestText.find("xinput1_4.dll") == std::string::npos,
+              "shared prerequisites are NOT listed in the uninstall manifest");
+    }
 
-    const auto s1 = core::state(root, "0.1.0");
+    // Existing prerequisites must be left byte-for-byte untouched on reinstall.
+    writeFile(hook, "MY OWN VICEHOOK");
+    writeFile(loader, "MY OWN LOADER");
+    const auto again = core::install(root, bytes, "0.2.0");
+    CHECK(again.ok, "reinstall over an existing install works");
+    CHECK(again.prerequisitesInstalled == 0 && again.prerequisitesKept == 2,
+          "both existing prerequisites were kept, none reinstalled");
+    CHECK(readText(hook) == "MY OWN VICEHOOK" && readText(loader) == "MY OWN LOADER",
+          "existing prerequisites were not overwritten");
+
+    const auto s1 = core::state(root, "0.2.0");
     CHECK(s1.ok && s1.message.find("Installed") != std::string::npos,
           "reports installed version");
-
-    const auto again = core::install(root, bytes, "0.1.0");
-    CHECK(again.ok, "reinstall over an existing install works");
 
     const auto removed = core::uninstall(root);
     CHECK(removed.ok, "uninstall (" + removed.message + ")");
     CHECK(!fs::exists(root / core::fs::path(core::kModAsi)), "ASI removed");
     CHECK(!fs::exists(art / "loading_01.png"), "installed artwork removed");
     CHECK(fs::exists(art / "my_own.png"), "user-added artwork preserved");
-    CHECK(fs::exists(root / "mods" / "ViceHook.dll"), "ViceHook preserved");
-    CHECK(fs::exists(root / "xinput1_4.dll"), "ASI loader preserved");
+    CHECK(readText(hook) == "MY OWN VICEHOOK", "ViceHook preserved on uninstall");
+    CHECK(readText(loader) == "MY OWN LOADER", "ASI loader preserved on uninstall");
     CHECK(!fs::exists(root / core::fs::path(core::kManifestFile)), "manifest removed");
 
     auto broken = bytes;

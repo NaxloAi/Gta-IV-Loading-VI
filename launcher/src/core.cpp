@@ -18,6 +18,8 @@ const char* const kModAsi        = "mods/GtaIVLoadingVI.asi";
 const char* const kDataDir       = "mods/GtaIVLoadingVIData/";
 const char* const kVersionFile   = "mods/GtaIVLoadingVIData/install.version";
 const char* const kManifestFile  = "mods/GtaIVLoadingVIData/installed.manifest";
+const char* const kViceHookDll   = "mods/ViceHook.dll";
+const char* const kAsiLoader     = "xinput1_4.dll";
 
 // ---------------------------------------------------------------- SHA-256 ---
 namespace {
@@ -126,6 +128,10 @@ std::string trim(const std::string& s) {
     return s.substr(a, b - a);
 }
 
+bool prerequisite(const std::string& name) {
+    return name == kViceHookDll || name == kAsiLoader;
+}
+
 bool symlinkAt(const fs::path& p) {
     std::error_code ec;
     auto st = fs::symlink_status(p, ec);
@@ -181,8 +187,9 @@ bool allowedEntry(const std::string& name) {
     const std::string data = kDataDir;
     const std::string art = data + "artwork/";
     if (name == "VERSION" || name == kModAsi) return true;
+    if (name == kViceHookDll || name == kAsiLoader) return true;
     if (name == data + "GtaIVLoadingVI.ini" || name == data + "README.txt" ||
-        name == data + "music.mp3") return true;
+        name == data + "LICENSES.txt" || name == data + "music.mp3") return true;
     if (name.compare(0, art.size(), art) == 0) {
         std::string file = name.substr(art.size());
         if (file.empty() || file.find('/') != std::string::npos) return false;
@@ -326,13 +333,17 @@ Result verify(const std::vector<uint8_t>& bytes) {
     try {
         Payload p = parsePayload(bytes);
         if (!validVersion(p.version)) throw std::runtime_error("bad VERSION");
-        bool asi = false, art = false, ini = false;
+        bool asi = false, art = false, ini = false, hook = false, loader = false;
         for (const Entry& e : p.entries) {
             if (e.name == kModAsi) asi = true;
             else if (e.name.find(std::string(kDataDir) + "artwork/") == 0) art = true;
             else if (e.name == std::string(kDataDir) + "GtaIVLoadingVI.ini") ini = true;
+            else if (e.name == kViceHookDll) hook = true;
+            else if (e.name == kAsiLoader) loader = true;
         }
         if (!asi || !art || !ini) throw std::runtime_error("payload is missing required files");
+        if (!hook || !loader)
+            throw std::runtime_error("payload is missing ViceHook.dll / xinput1_4.dll prerequisites");
         out.ok = true;
         out.version = p.version;
         out.message = "Payload OK, version " + p.version + ", " +
@@ -364,6 +375,11 @@ Result state(const fs::path& root, const std::string& bundledVersion) {
     } else {
         out.message = "Not installed (bundled: " + bundledVersion + ")";
     }
+    const bool hook = fs::is_regular_file(root / fs::path(kViceHookDll), ec);
+    const bool loader = fs::is_regular_file(root / fs::path(kAsiLoader), ec);
+    out.message += std::string(" | ViceHook: ") + (hook ? "present" : "MISSING") +
+                   ", ASI loader: " + (loader ? "present" : "MISSING") +
+                   " (installed automatically only when missing)";
     return out;
 }
 
@@ -410,9 +426,18 @@ Result install(const fs::path& root, const std::vector<uint8_t>& bytes,
 
         std::vector<std::string> manifest;
         int index = 0;
+        int installedPrereqs = 0, keptPrereqs = 0;
         for (const Entry& e : payload.entries) {
+            const bool isPrereq = prerequisite(e.name);
             const fs::path target = root / fs::path(e.name);
             if (!safePath(root, target)) throw std::runtime_error("unsafe target path");
+
+            // Shared prerequisites: if the file is already there, do not touch
+            // it at all.  Never list it in the manifest, so uninstall keeps it.
+            if (isPrereq && fs::exists(target)) {
+                ++keptPrereqs;
+                continue;
+            }
             if (symlinkAt(target)) throw std::runtime_error("target is a link: " + e.name);
             fs::create_directories(target.parent_path());
 
@@ -427,9 +452,12 @@ Result install(const fs::path& root, const std::vector<uint8_t>& bytes,
             changes.push_back({target, backup, false});
             fs::rename(fresh, target);
             changes.back().installed = true;
-            manifest.push_back(e.name);
+            if (isPrereq) ++installedPrereqs;
+            else manifest.push_back(e.name);
             ++index;
         }
+        out.prerequisitesInstalled = installedPrereqs;
+        out.prerequisitesKept = keptPrereqs;
 
         fs::create_directories(data);
         const std::string versionText = payload.version + "\n";
@@ -449,15 +477,18 @@ Result install(const fs::path& root, const std::vector<uint8_t>& bytes,
     }
     fs::remove_all(staging, ec);
 
-    if (!fs::is_regular_file(root / "mods" / "ViceHook.dll", ec))
-        out.warnings.push_back("mods/ViceHook.dll is missing - ViceHook must already be installed");
-    if (!fs::is_regular_file(root / "xinput1_4.dll", ec))
-        out.warnings.push_back("xinput1_4.dll is missing - the ASI loader must already be installed");
+    if (!fs::is_regular_file(root / fs::path(kViceHookDll), ec))
+        out.warnings.push_back("mods/ViceHook.dll is still missing - install ViceHook manually");
+    if (!fs::is_regular_file(root / fs::path(kAsiLoader), ec))
+        out.warnings.push_back("xinput1_4.dll is still missing - install the ASI loader manually");
 
     out.ok = true;
     out.version = payload.version;
     out.message = "Installed GTA IV Loading VI " + payload.version + " (" +
-                  std::to_string(payload.entries.size()) + " files) into " + root.u8string();
+                  std::to_string(payload.entries.size()) + " files) into " + root.u8string() +
+                  " | prerequisites: " + std::to_string(out.prerequisitesInstalled) +
+                  " installed, " + std::to_string(out.prerequisitesKept) +
+                  " already present (left untouched)";
     if (!bundledVersion.empty() && bundledVersion != payload.version)
         out.warnings.push_back("This copy bundles " + bundledVersion +
                                "; the online package is " + payload.version);
@@ -483,8 +514,9 @@ Result uninstall(const fs::path& root) {
     while (std::getline(f, line)) {
         line = trim(line);
         if (line.empty()) continue;
-        // Only files this mod owns, inside our data folder.
-        if (!allowedEntry(line) ||
+        // Only files this mod owns, inside our data folder.  Shared
+        // prerequisites are never removed: other mods may depend on them.
+        if (prerequisite(line) || !allowedEntry(line) ||
             line.compare(0, std::string(kDataDir).size(), kDataDir) != 0) continue;
         fs::path target = root / fs::path(line);
         if (!safePath(root, target) || symlinkAt(target)) continue;

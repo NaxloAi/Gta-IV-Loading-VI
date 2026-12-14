@@ -127,6 +127,13 @@ void logW(const std::wstring& line) {
 
 std::wstring formatResult(const core::Result& r) {
     std::wstring out = (r.ok ? L"[OK] " : L"[ERROR] ") + net::widen(r.message);
+    if (r.ok && (r.prerequisitesInstalled || r.prerequisitesKept)) {
+        out += L"\r\n[+] پیشنیازها: " + std::to_wstring(r.prerequisitesInstalled) +
+               L" نصب شد، " + std::to_wstring(r.prerequisitesKept) +
+               L" از قبل بود و دست نخورد / prerequisites: " +
+               std::to_wstring(r.prerequisitesInstalled) + L" installed, " +
+               std::to_wstring(r.prerequisitesKept) + L" kept";
+    }
     for (const std::string& warning : r.warnings)
         out += L"\r\n[!] " + net::widen(warning);
     return out;

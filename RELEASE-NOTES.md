@@ -1,3 +1,21 @@
+# 0.2.0 - automatic prerequisites
+
+- The launcher now installs **all prerequisites itself**: `mods/ViceHook.dll` and
+  `xinput1_4.dll` are bundled in both the embedded offline payload and the online
+  release package.
+- Conditional behaviour: missing files are installed; existing files are **never
+  overwritten, backed up or changed**. The install log reports
+  "N installed, M already present (left untouched)".
+- Uninstall keeps the shared prerequisites (other ViceHook mods may need them);
+  they are deliberately excluded from `installed.manifest`.
+- `scripts/Get-Prerequisites.ps1` downloads the pinned Kerosene 0.11.0-alpha larp
+  distribution at build time and verifies its SHA-256, mirroring
+  Manixpcshot/vice-city-trainer. Third-party binaries are not committed to git.
+- `LICENSES.txt` with the ViceHook / Kerosene notices ships inside the mod data folder.
+- Portable core tests now cover both cases (missing prerequisites installed,
+  existing prerequisites preserved, kept on uninstall): 36 checks, all passing.
+- `Status` also reports whether ViceHook and the ASI loader are present.
+
 # 0.1.0 - first test build
 
 - Four GTA VI loading artworks converted to the dark GTA IV theme: the character and held
@@ -23,7 +41,7 @@
 
 - In-game behaviour has not been verified on a real VODKA installation yet; it needs a test
   run with the game build that exposes `GET_IS_LOADING_SCREEN_ACTIVE` (the fade fallback is
-  used otherwise).
-- `ViceHook.dll` and `xinput1_4.dll` are not bundled. The launcher warns when they are absent.
+  used otherwise). The installer, including prerequisite handling, **is** verified on Linux
+  and in Windows CI.
 - The overlay is a full-screen ViceHook 2D overlay; on non-16:9 windows the card is stretched
   to the window instead of letterboxed.

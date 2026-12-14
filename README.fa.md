@@ -22,6 +22,9 @@
    - **نصب آفلاین / Offline** → همون نسخهٔ مودی که داخل خود لانچر embed شده نصب میشه. بدون اینترنت.
    - **نصب آنلاین / Online** → آخرین ریلیز منتشرشده رو از API گیت هاب پیدا میکنه،
      `GtaIVLoadingVI-Payload.zip` و فایل `.sha256` رو دانلود میکنه، هش رو چک میکنه و بعد نصب میکنه.
+   - هر دو حالت **همهٔ پیشنیازها رو هم اتوماتیک چک میکنن**: اگه `mods/ViceHook.dll` یا
+     `xinput1_4.dll` نباشه، از همون بسته نصب میشه؛ **اگه باشه اصلاً دستش زده نمیشه**
+     (نسخهٔ خودت، مودای دیگه و تنظیماتت حفظ میشن). تو خروجی لانچر مینویسه چند تا نصب شد و چند تا از قبل بود.
    - **حذف مود / Uninstall** → فقط فایل‌هایی رو پاک میکنه که خود مود نصب کرده
      (از روی `installed.manifest`). عکس‌ها و موزیک اضافهٔ خودت، سیوها، `ViceHook.dll` و
      `xinput1_4.dll` دست نخورده میمونن.
@@ -44,13 +47,14 @@ GtaIVLoadingVI-Launcher.exe --remove  "D:\Games\VODKA"
 
 ```
 vodka.exe
-xinput1_4.dll                              ← لودر تو، دست نخورده
-mods/ViceHook.dll                          ← ViceHook تو، دست نخورده
+xinput1_4.dll                              ← لودر ASI (پیشنیاز؛ فقط اگه نباشه نصب میشه)
+mods/ViceHook.dll                          ← ViceHook (پیشنیاز؛ فقط اگه نباشه نصب میشه)
 mods/GtaIVLoadingVI.asi                    ← پلاگین ViceHook
 mods/GtaIVLoadingVIData/GtaIVLoadingVI.ini ← تنظیمات تم/انیمیشن/موزیک
 mods/GtaIVLoadingVIData/artwork/*.png      ← کارت‌های لودینگ (همین ۴ تای دارک)
 mods/GtaIVLoadingVIData/install.version
 mods/GtaIVLoadingVIData/installed.manifest ← لیست دقیق فایل‌های نصب‌شده
+mods/GtaIVLoadingVIData/LICENSES.txt       ← مجوزهای ViceHook / Kerosene
 mods/GtaIVLoadingVIData/music.mp3          ← اختیاری، بعداً میاد
 ```
 
@@ -89,6 +93,8 @@ python tools/make_dark_artwork.py --preview
 ```powershell
 pwsh -File scripts/Build-Release.ps1
 ```
+
+(`Get-Prerequisites.ps1` جداگانه هم قابل اجراست؛ اگه فایل‌ها کش شده باشن دوباره دانلود نمیکنه.)
 
 خروجی توی `dist/`: پلاگین `.asi`، `GtaIVLoadingVI-Payload.zip` + هش، و لانچر تک‌فایلی.
 برای انتشار: `VERSION` رو عوض کن، پوش کن، تگ همنام مثل `v0.1.0` بفرست. GitHub Actions روی
